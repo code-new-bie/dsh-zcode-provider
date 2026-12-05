@@ -1,12 +1,22 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.5.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.6.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.5.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.6.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
+
+## 0.6.0 稳定化
+
+V0.5.0 已取得 Windows DSH Desktop 用户反馈：国内原生 Provider 卡片、Lite 积分额度及 GLM-5.3-Flash 短文本请求成功。此反馈不覆盖全部平台、套餐类型或模型能力。
+
+- 已配置的原生 Provider 卡片进入页面时读取一次额度（60 秒内可复用同一凭据的缓存），无定时轮询。手动刷新绕过缓存；已有同凭据的在途查询会合并。
+- 更换密钥时隔离旧在途查询，返回前再检查凭据；禁用插件时取消在途额度请求。
+- 只显示服务端实际返回的积分数与重置时间；无法取得绝对值时仍显示百分比，不估算。
+- 模型测试展示首段可见文本时间、总耗时、已知 Token 统计与脱敏错误代码，避免把思考输出当成可见文本；不返回原始错误、请求正文或密钥。
+- 额度响应体限制 256 KiB，10 秒请求超时覆盖响应读取。
 
 ## 0.5.0 原生供应商卡片
 
@@ -31,7 +41,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.5.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.6.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
@@ -57,11 +67,11 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 - 查询 5 小时、每周和 MCP 月度窗口（存在时），显示剩余百分比及重置时间。
 - 套餐档位由服务端返回，未知字段明确显示未知；不推断个人/团队类型。
 - Host 只通过 DSH `credentials.resolve` 读取固定区域凭据；客户端不接收已保存的 API Key；输入密钥使用 DSH 原生 Models 页面。
-- 共享 `/api` 精确路由由 DSH 原生认证及 owner Peer 授权保护，固定 endpoint 和区域；仅在用户点击刷新后访问官方 HTTPS 域名，不自动轮询。
-- 60 秒内同一凭据成功响应缓存；同区域并发查询合并；换密钥后下次查询重新验证，不持久化缓存。
+- 共享 `/api` 精确路由由 DSH 原生认证及 owner Peer 授权保护，固定 endpoint 和区域；仅在已配置卡片首次读取或用户手动刷新时访问官方 HTTPS 域名，不自动轮询。
+- 60 秒内同一凭据的普通读取复用成功响应；手动刷新绕过缓存，同区域同凭据在途请求合并；查询结束时复查密钥，不持久化缓存。
 - 网络超时 10 秒、拒绝重定向；错误不会返回原始响应或密钥。
 
-界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。额度匹配遵循 [ZCode 额度 API 文档](https://github.com/zai-org/ZCode/blob/main/docs/coding-plan-quota-remaining-api.md)：5 小时与每周窗口同时兼容 TOKENS_LIMIT / CREDIT_LIMIT；每周窗口按 unit=6 判断，不限制 number。原始 API Key 鉴权（不添加 Bearer），剩余百分比为 100 减已用百分比。真实响应与团队套餐支持仍需验证。
+界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。额度匹配遵循 [ZCode 额度 API 文档](https://github.com/zai-org/ZCode/blob/main/docs/coding-plan-quota-remaining-api.md)：5 小时与每周窗口同时兼容 TOKENS_LIMIT / CREDIT_LIMIT；每周窗口按 unit=6 判断，不限制 number。原始 API Key 鉴权（不添加 Bearer），剩余百分比为 100 减已用百分比。国内 Lite 积分响应已获实机成功反馈；国际版、其他档位和团队套餐仍待验证。
 
 CLI 备用查询：在本地源码目录或解包目录中，安全设置对应环境变量后运行 `node lib/quota.mjs cn` 或 `node lib/quota.mjs global`。
 
@@ -86,7 +96,7 @@ GitHub Actions 的 Bundle CI 提供手动预发布选项；只有 Windows/Linux 
 
 ## 当前限制
 
-未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，V0.4.1 已有用户反馈面板及添加成功；V0.4.2 已收到用户关于额度面板的实际反馈；V0.5.0 卡片内集成需重新实机验证。保留只读模型目录模块，暂时取消不稳定的查询界面，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
+未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，V0.4.1 已有用户反馈面板及添加成功；V0.4.2 已收到用户关于额度面板的实际反馈；V0.5.0 国内卡片、额度和 Flash 文本调用已有实机成功反馈；V0.6.0 修改仍待复验。保留只读模型目录模块，暂时取消不稳定的查询界面，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
 
 ## 参考
 
