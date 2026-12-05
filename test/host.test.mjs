@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createQuotaService, apply } from '../lib/index.mjs';
 import { QuotaError } from '../lib/quota.mjs';
+import { makeProvider } from '../lib/provider.mjs';
 
 test('uses only region-specific credentials, caches for 60s, invalidates on key change', async () => {
   let clock = 0;
@@ -149,4 +150,40 @@ test('dispose aborts in-flight quota and discards late completion',async()=>{
   assert.equal(signal.aborted,true);
   done();
   assert.deepEqual(await pending,{status:'unavailable'});
+});
+
+test('disable cancels active inference and refuses further requests',async()=>{
+  const preset=makeProvider('cn');
+  const routes=new Map();
+  let dispose,start;
+  const started=new Promise(resolve=>{start=resolve});
+  let calls=0;
+  apply({
+    credentials:{resolve:async()=>({value:'test-key'})},
+    settings:{writable:true,describe:()=>[{ns:'llm-pi-ai',revision:1,value:{providers:{[preset.id]:preset.profile}}}],mutate:async()=>{assert.fail('must not write settings');}},
+    llm:{async *stream({signal}){
+      calls++;
+      start(signal);
+      if(!signal.aborted)await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));
+      yield {type:'finish',reason:{kind:'aborted'}};
+    }},
+    effect:fn=>{dispose=fn();},
+    connection:{fetch:{register:route=>routes.set(route.path,route.fetch)}},
+  });
+  const method='dsh-zcode-provider.connection-test';
+  const invoke=async()=>{
+    const response=await routes.get('/api/'+method)(new Request('http://localhost/api/'+method,{
+      method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({type:'client-request',rpcId:'lifecycle',method,payload:{region:'cn',model:'glm-5.4',confirm:true}})
+    }));
+    return (await response.json()).result;
+  };
+  const pending=invoke();
+  const signal=await started;
+  assert.deepEqual(await invoke(),{ok:true,value:{status:'busy'}});
+  dispose();
+  assert.equal(signal.aborted,true);
+  assert.deepEqual(await pending,{ok:true,value:{status:'aborted'}});
+  assert.deepEqual(await invoke(),{ok:true,value:{status:'unavailable'}});
+  assert.equal(calls,1);
 });
