@@ -3,6 +3,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub preview release after all checks pass
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -55,3 +60,35 @@ jobs:
           dsh plugin --profile zcode-smoke remove dsh-zcode-provider
           dsh --profile zcode-smoke --dump-config > removed.yml
           if grep -q 'dsh-zcode-provider' removed.yml; then exit 1; fi
+
+  release-preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: [bundle, host-schema]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dsh-zcode-provider-ubuntu-latest
+          path: dist
+      - name: Publish verified preview artifact
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          package="dsh-zcode-provider-$version.tgz"
+          test -f "dist/$package"
+          (cd dist && sha256sum "$package" > SHA256SUMS.txt)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace published assets"
+            exit 1
+          fi
+          gh release create "$tag" "dist/$package" dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "$tag preview" --prerelease \
+            --notes "Development preview. Automated packaging and DSH schema checks passed; desktop GUI, live paid-plan inference and quota responses require real-device testing. ZCode OAuth login reuse is not implemented."
