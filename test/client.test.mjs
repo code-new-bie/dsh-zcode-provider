@@ -45,3 +45,36 @@ test('native Models footer and isolated provider cards without floating UI',()=>
   }
   assert.doesNotMatch(source,/shell\.overlay|position:\s*['"]fixed/);
 });
+
+test('configured native card reads once on entry and refresh explicitly bypasses cache',async()=>{
+  let plugin,card,states=0;
+  const effects=[],calls=[];
+  const React={
+    createElement:(type,props,...children)=>({type,props,children}),
+    useState:initial=>[states++===2?{status:'configured'}:initial,()=>{}],
+    useRef:initial=>({current:initial}),
+    useEffect:fn=>effects.push(fn),
+    useCallback:fn=>fn,
+  };
+  runInNewContext(source,{window:{__ModuleLoader__:{load:entry=>{plugin=entry.factory(()=>React);}}}});
+  plugin.apply({slots:{
+    inject:(_name,fn)=>fn(),
+    register:(meta,render)=>{if(meta.name==='settings.models.provider-card')card=render;},
+  },connection:{rpc:{call:async(path,method,payload)=>{calls.push({path,method,payload:JSON.parse(JSON.stringify(payload))});return {ok:true,value:{status:'unconfigured'}};}}}});
+  const node=card({provider:{provider:'zcode-coding-plan-cn',settingsNs:'llm-pi-ai'},configured:true,keyConfigured:true});
+  const tree=node.type(node.props);
+  for(const effect of effects)effect();
+  assert.equal(calls.filter(c=>c.method.endsWith('.quota')).length,1);
+  assert.deepEqual(calls.find(c=>c.method.endsWith('.quota')).payload,{region:'cn'});
+  const findButton=(n)=>{
+    if(!n||typeof n!=='object')return undefined;
+    if(n.type==='button'&&n.children.includes('刷新额度'))return n;
+    for(const child of n.children??[]){const b=findButton(child);if(b)return b;}
+  };
+  const refresh=findButton(tree);
+  assert.ok(refresh);
+  assert.equal(refresh.props.disabled,false);
+  await refresh.props.onClick();
+  assert.deepEqual(calls.filter(c=>c.method.endsWith('.quota')).at(-1).payload,{region:'cn',force:true});
+  assert.equal(calls.some(c=>c.method.endsWith('.connection-test')),false);
+});
