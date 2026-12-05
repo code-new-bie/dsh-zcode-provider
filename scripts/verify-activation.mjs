@@ -10,6 +10,7 @@ const { Context } = await load('@deepseek-ai/cordis');
 const { HostConnectionService } = await load('@deepseek-ai/dsh-client-connection');
 const ctx = new Context();
 let activated = false;
+ctx.provide('llm', { stream() { throw new Error('No live inference allowed in CI'); } });
 ctx.provide('credentials', { resolve: async () => undefined });
 ctx.provide('settings', { writable: true, describe: () => [{ ns: 'llm-pi-ai', revision: 0, value: { providers: {} } }], mutate: async () => {} });
 // Desktop-style fixture: actual installed Connection, deliberately no WebServer.
