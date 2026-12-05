@@ -1,12 +1,16 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.1）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.2）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.1 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在额度面板明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.2 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
+
+## 0.4.2 原生设置集成
+
+使用 DSH 0.2.2-rc.5 已公开的 Models footer 扩展槽位，不再注册 shell.overlay，不替换原生 Provider 卡片。已有模型、凭据和 Host RPC 保持不变。没有独立的密钥表单，继续使用宿主原生 API Key 编辑器。若宿主没有声明 Models footer，插件不会注入替代浮窗；请核对宿主版本。
 
 ## 0.4.1 激活修复
 
@@ -16,12 +20,12 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.4.1，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.4.2，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
-1. 展开右下角 GLM Coding Plan 面板，选择国内或国际，点击添加 GLM 模型并确认。新增操作仅写入 llm-pi-ai 的单个 providers 路径，使用宿主 revision 防止并发覆盖。已存在的同名配置不修改；失败时保留原配置。
-2. 打开 DSH 设置 → 模型，编辑新增供应商，使用原生 API Key 输入框填写对应付费套餐专属密钥并保存。插件不会读取 ZCode 登录态，也不会把密钥放进模型配置。
+1. 打开 DSH 设置 → 模型，滚动至页面底部的 ZCode · GLM Coding Plan 区域，选择国内或国际，点击添加 GLM 模型并确认。新增操作仅写入 llm-pi-ai 的单个 providers 路径，使用宿主 revision 防止并发覆盖。已存在的同名配置不修改；失败时保留原配置。
+2. 在同一页面上方编辑新增供应商（若列表尚未更新，重新进入模型设置），使用原生 API Key 输入框填写对应付费套餐专属密钥并保存。插件不会读取 ZCode 登录态，也不会把密钥放进模型配置。
 3. 在会话模型选择器选用 GLM。若宿主不提供可写 settings 服务，则使用原生 Models 手动添加，按账号所属区域填写：
 
 | 字段 | 国内 BigModel | 国际 Z.ai |
@@ -37,7 +41,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 ## 原生额度面板（实验性）
 
-插件通过原生 `shell.overlay` slot 注册右下角可折叠额度面板。展开后选择国内或国际，点击刷新：
+插件通过原生 `settings.models.footer` slot 在设置 → 模型的供应商列表及添加控件之后提供内嵌配置区。V0.4.2 移除右下角浮动面板，不覆盖原生设置内容。选择国内或国际，点击刷新：
 
 - 查询 5 小时、每周和 MCP 月度窗口（存在时），显示剩余百分比及重置时间。
 - 套餐档位由服务端返回，未知字段明确显示未知；不推断个人/团队类型。
@@ -52,7 +56,7 @@ CLI 备用查询：在本地源码目录或解包目录中，安全设置对应�
 
 ## 模型目录（实验性）
 
-展开额度面板 → 模型目录 → 查询。仅在明确点击后使用当前区域的专用 Coding Plan 凭据，尝试访问对应 Anthropic 网关的标准 `/v1/models` 列表接口。ZCode 官方确认 Anthropic 推理端点，但尚未确认 Coding Plan 网关实现模型列表操作，因此 404/405/501 显示不支持，不切换至普通按量端点。
+设置 → 模型 → ZCode · GLM Coding Plan → 模型目录 → 查询。仅在明确点击后使用当前区域的专用 Coding Plan 凭据，尝试访问对应 Anthropic 网关的标准 `/v1/models` 列表接口。ZCode 官方确认 Anthropic 推理端点，但尚未确认 Coding Plan 网关实现模型列表操作，因此 404/405/501 显示不支持，不切换至普通按量端点。
 
 查询只读；仅展示返回的 GLM 模型 ID，不自动新增、移除或改写预置模型，不将列表结果视为套餐可用性证明。未返回的容量保持未知；max_input_tokens 不是总上下文容量。限制响应 256 KiB、最多 100 个唯一 GLM 模型，拒绝重定向、10 秒超时。列表可能不完整。客户端不会收到密钥。
 
@@ -71,7 +75,7 @@ GitHub Actions 的 Bundle CI 提供手动预发布选项；只有 Windows/Linux 
 
 ## 当前限制
 
-未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，尚未实测 GUI 写入。已提供只读模型目录查询，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
+未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，V0.4.1 已有用户反馈面板及添加成功；V0.4.2 新位置仍待实机验证。已提供只读模型目录查询，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
 
 ## 参考
 
