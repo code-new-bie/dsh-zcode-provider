@@ -1,0 +1,33 @@
+{
+  "name": "dsh-zcode-provider",
+  "version": "0.1.0",
+  "description": "Experimental DSH Desktop bundle for paid GLM Coding Plan",
+  "type": "module",
+  "files": [
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "exports": {
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/code-new-bie/dsh-zcode-provider.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "coding-plan",
+    "glm",
+    "zcode"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
