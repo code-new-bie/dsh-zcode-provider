@@ -16,13 +16,16 @@ DSH Desktop 的 GLM Coding Plan 模型供应商组合包（预览版 0.1.0）。
 
 打开设置 → 模型，选择 ZCode Coding Plan (BigModel) 或 ZCode Coding Plan (Z.ai)，按所属区域填入对应的 **Coding Plan API Key**。只配置自己实际购买的区域。不要将凭据写入仓库、命令行日志或 patch 文件。
 
-预置模型为 glm-5.4 与 glm-5.3-flash，使用官方文档所列 Anthropic Messages 通道。上下文 128000、输出 8192 是首版保守本地限制，并非官方最大容量。模型 ID、工具调用、推理参数和额度扣减仍需实际验证。暂不声明图片能力或推理档位。
+预置模型为 glm-5.4 与 glm-5.3-flash，使用官方文档所列 Anthropic Messages 通道。模型元数据使用 1000000 上下文、131072 最大输出（1M / 128K）。ZCode 智能配置对 GLM-5.4 / GLM-5.3 推荐 500000 上下文，与模型能力上限不同；DSH 的压缩规则及实际 Coding Plan Anthropic 端点限制仍须验证。模型 ID、工具调用、推理参数和额度扣减仍需实际验证。暂不声明图片能力或推理档位。
 
 卸载通过桌面端插件管理器进行；独立 provider row 不替换已有 provider 字典。若需删除保存的密钥，使用宿主凭据管理界面。若宿主不支持 Provider Row，可卸载并使用原生自定义模型 API 配置，不要修改 app.asar。
 
 ## 参考
 
 - [ZCode 模型连接](https://zcode.z.ai/cn/docs/configuration)
+- [ZCode FAQ](https://zcode.z.ai/cn/docs/qa)
+- [智谱原厂 GLM-5.4 模型规格（阿里云）](https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu)
+- [GLM 系列模型规格（腾讯云）](https://cloud.tencent.com/document/product/1823/132061)
 - [DSH Provider Row](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/llm/llm-pi-ai/README.md)
 - [DSH Bundle 发布](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
 
