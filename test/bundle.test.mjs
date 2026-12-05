@@ -40,3 +40,12 @@ test('no install scripts or credential material in bundle manifest', () => {
   assert.deepEqual(Object.keys(pkg.scripts), ['test']);
   assert.ok(!Object.hasOwn(pkg, 'dependencies'));
 });
+
+test('all model rows declare the documented 1M / 128K capacity', () => {
+  const models = patch.split(/^          - id: /m).slice(1);
+  assert.equal(models.length, 4);
+  for (const model of models) {
+    assert.match(model, /^            contextWindow: 1000000$/m);
+    assert.match(model, /^            maxTokens: 131072$/m);
+  }
+});
