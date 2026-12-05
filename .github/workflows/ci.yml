@@ -24,3 +24,34 @@ jobs:
           name: dsh-zcode-provider-${{ matrix.os }}
           path: '*.tgz'
           if-no-files-found: error
+
+  host-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DSH_HOME: ${{ runner.temp }}/dsh-zcode-smoke
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install published DSH runtime
+        run: |
+          npm install -g @deepseek-ai/dsh
+          dsh --version
+      - name: Install packed bundle in isolated profile
+        run: |
+          package="$(npm pack --silent)"
+          dsh plugin --profile zcode-smoke add "$PWD/$package"
+      - name: Verify composition and schema resolution
+        run: |
+          dsh --profile zcode-smoke --dump-config > composed.yml
+          grep -q 'zcode-coding-plan-cn' composed.yml
+          grep -q 'zcode-coding-plan-global' composed.yml
+          dsh --profile zcode-smoke --dump-config-schema > schema.json
+          node -e "JSON.parse(require('node:fs').readFileSync('schema.json', 'utf8'))"
+      - name: Remove bundle
+        run: |
+          dsh plugin --profile zcode-smoke remove dsh-zcode-provider
+          dsh --profile zcode-smoke --dump-config > removed.yml
+          if grep -q 'zcode-coding-plan-cn\|zcode-coding-plan-global' removed.yml; then exit 1; fi
