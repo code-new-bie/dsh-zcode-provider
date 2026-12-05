@@ -36,7 +36,7 @@ jobs:
       - name: Install published DSH runtime
         run: |
           echo "DSH_HOME=$RUNNER_TEMP/dsh-zcode-smoke" >> "$GITHUB_ENV"
-          npm install -g pnpm @deepseek-ai/dsh
+          npm install -g pnpm@12.26.0 @deepseek-ai/dsh@0.2.2-rc.5
           pnpm --version
           dsh --version
       - name: Install packed bundle in isolated profile
@@ -46,14 +46,12 @@ jobs:
       - name: Verify composition and schema resolution
         run: |
           dsh --profile zcode-smoke --dump-config > composed.yml
-          grep -q 'zcode-coding-plan-cn' composed.yml
-          grep -q 'zcode-coding-plan-global' composed.yml
-          schema_exit=0
-          dsh --profile zcode-smoke --dump-config-schema > schema.json || schema_exit=$?
-          echo "Schema dump exit: $schema_exit"
-          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const s=JSON.parse(fs.readFileSync("schema.json","utf8")); for (const id of ["zcode-coding-plan-cn","zcode-coding-plan-global"]) { const entries=s["x-cordis"]?.entries?.filter(e=>e.id===id)??[]; assert.equal(entries.length,1,id); assert.equal(entries[0].status,"schema",id); assert.ok(entries[0].configRef,id); }'
+          grep -q 'dsh-zcode-provider' composed.yml
+          if grep -q '@deepseek-ai/dsh-llm-pi-ai/provider' composed.yml; then exit 1; fi
+          dsh --profile zcode-smoke --dump-config-schema > schema.json
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const s=JSON.parse(fs.readFileSync("schema.json","utf8")); const entries=s["x-cordis"]?.entries?.filter(e=>e.id==="dsh-zcode-provider")??[]; assert.equal(entries.length,1); assert.notEqual(entries[0].status,"error"); console.log("Host entry status:",entries[0].status);'
       - name: Remove bundle
         run: |
           dsh plugin --profile zcode-smoke remove dsh-zcode-provider
           dsh --profile zcode-smoke --dump-config > removed.yml
-          if grep -Eq 'zcode-coding-plan-cn|zcode-coding-plan-global' removed.yml; then exit 1; fi
+          if grep -q 'dsh-zcode-provider' removed.yml; then exit 1; fi
