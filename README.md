@@ -1,6 +1,6 @@
 # DSH ZCode Provider
 
-DSH Desktop 的 GLM Coding Plan 模型供应商组合包（预览版 0.1.1）。本项目为独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的 GLM Coding Plan 模型供应商组合包（预览版 0.1.2）。本项目为独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 当前范围
 
@@ -19,6 +19,23 @@ DSH Desktop 的 GLM Coding Plan 模型供应商组合包（预览版 0.1.1）。
 预置模型为 glm-5.4 与 glm-5.3-flash，使用官方文档所列 Anthropic Messages 通道。模型元数据使用 1000000 上下文、131072 最大输出（1M / 128K）。ZCode 智能配置对 GLM-5.4 / GLM-5.3 推荐 500000 上下文，与模型能力上限不同；DSH 的压缩规则及实际 Coding Plan Anthropic 端点限制仍须验证。模型 ID、工具调用、推理参数和额度扣减仍需实际验证。根据 ZCode 官方文档，两个模型均声明 text/image 和 low/high/max，默认 max（与 ZCode 默认最高档位一致）。使用 forceAdaptiveThinking 尝试确保 Anthropic 请求传递实际档位，而非仅显示菜单；必须在宿主运行时验证实际请求行为。
 
 卸载通过桌面端插件管理器进行；独立 provider row 不替换已有 provider 字典。若需删除保存的密钥，使用宿主凭据管理界面。若宿主不支持 Provider Row，可卸载并使用原生自定义模型 API 配置，不要修改 app.asar。
+
+## 套餐额度查询（实验性）
+
+V0.1.2 提供独立的只读查询模块，使用智谱官方开源 `glm-plan-usage` 插件所采用的 quota endpoint。暂未接入 DSH 原生 UI；不会自动读取 DSH 或 ZCode 的凭据，也不会自动轮询。
+
+在本地源码目录或解压后的安装包目录中运行（先在本机安全地设置对应区域的环境变量，不要将密钥作为命令参数）：
+
+```powershell
+# 国内：ZCODE_CODING_PLAN_CN_API_KEY
+node lib/quota.mjs cn
+# 国际：ZCODE_CODING_PLAN_GLOBAL_API_KEY
+node lib/quota.mjs global
+```
+
+输出 JSON：服务端提供的套餐档位、5 小时及周窗口、MCP 月度窗口、已用和剩余百分比、重置时间（如有）。字段缺失时不猜测，不把百分比解释成绝对 Token 数。周窗口与 MCP 窗口依赖服务端返回的类型、unit 和 number。仅支持固定官方 HTTPS 域名、GET 请求、10 秒超时、拒绝重定向；错误不输出服务端原始响应或密钥。查询失败不影响模型调用。
+
+参考 [智谱官方用量查询插件](https://github.com/zai-org/zai-coding-plugins/tree/main/plugins/glm-plan-usage)。该端点虽由官方插件使用，尚未找到完整的公开稳定 API 契约；窗口映射来自社区验证，须对照真实套餐页。团队套餐可能需要额外授权或组织上下文，目前不支持自动识别团队或添加组织头；不能从档位推断个人/团队类型。
 
 ## 参考
 
@@ -44,4 +61,4 @@ DSH Desktop 的 GLM Coding Plan 模型供应商组合包（预览版 0.1.1）。
 4. 对照智谱套餐管理页验证额度扣减。
 5. 完成卸载和重装验证。
 
-后续：仅在服务方提供正式第三方授权接口且允许本场景时实现 OAuth；套餐额度查询和模型发现亦须先确认公开接口。
+后续：仅在服务方提供正式第三方授权接口且允许本场景时实现 OAuth。额度查询模块等待真实套餐验证及宿主原生 UI 接入；模型发现仍须确认公开接口。
