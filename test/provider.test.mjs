@@ -84,3 +84,73 @@ test('model presets retain official capacity and independent regional endpoints'
   }
   assert.equal(makeProvider('__proto__'),null);
 });
+
+test('recognizes all three documented regional endpoint and protocol pairs',async()=>{
+  for(const region of ['cn','global']){
+    const {id,profile}=makeProvider(region);
+    for(const [api,path] of [['openai-responses','/api/v1'],['openai-completions','/api/coding/paas/v4']]){
+      const next=structuredClone(profile);
+      next.api=api;
+      next.baseURL=new URL(profile.baseURL).origin+path+'/';
+      for(const model of next.models)delete model.compat;
+      const h=harness({[id]:next});
+      assert.equal((await configureProvider({settings:h.settings,region})).status,'configured');
+      assert.equal(h.calls.length,0);
+      next.baseURL=new URL(profile.baseURL).origin+'/api/paas/v4';
+      const wrong=harness({[id]:next});
+      assert.equal((await configureProvider({settings:wrong.settings,region,repair:true})).status,'existing');
+      assert.equal(wrong.calls.length,0);
+    }
+  }
+});
+test('explicit repair unsets only stale adaptive-thinking fields and preserves user settings',async()=>{
+  const {id,profile}=makeProvider('cn');
+  profile.api='openai-responses';
+  profile.baseURL='https://open.bigmodel.cn/api/v1';
+  profile.compat={forceAdaptiveThinking:true,supportsDeveloperRole:false};
+  profile.models[0].compat.supportsStrictMode=false;
+  profile.modelOverrides={'glm-5.4':{compat:{forceAdaptiveThinking:false,supportsMaxOutputTokens:true}}};
+  profile.models[1].contextWindow=500000;
+  let revision=7,calls=0;
+  const providers={[id]:profile,other:{api:'unrelated',compat:{forceAdaptiveThinking:true}}};
+  const settings={
+    writable:true,
+    describe:()=>[{ns:'llm-pi-ai',revision,value:{providers:structuredClone(providers)}}],
+    async mutate(ns,ops,expected){
+      assert.equal(ns,'llm-pi-ai');
+      assert.equal(expected,revision);
+      calls++;
+      assert.equal(ops.length,4);
+      for(const op of ops){
+        assert.equal(op.op,'unset');
+        assert.equal(op.path[1],id);
+        assert.equal(op.path.at(-1),'forceAdaptiveThinking');
+        const parent=op.path.slice(1,-1).reduce((node,k)=>node[k],providers);
+        delete parent[op.path.at(-1)];
+      }
+      revision++;
+    }
+  };
+  assert.equal((await configureProvider({settings,region:'cn'})).status,'compat-mismatch');
+  assert.equal(calls,0);
+  assert.equal((await configureProvider({settings,region:'cn',repair:true})).status,'configured');
+  assert.equal(calls,1);
+  assert.deepEqual(profile.compat,{supportsDeveloperRole:false});
+  assert.deepEqual(profile.models[0].compat,{supportsStrictMode:false});
+  assert.deepEqual(profile.modelOverrides['glm-5.4'].compat,{supportsMaxOutputTokens:true});
+  assert.equal(profile.models[1].contextWindow,500000);
+  assert.equal(profile.api,'openai-responses');
+  assert.equal(profile.baseURL,'https://open.bigmodel.cn/api/v1');
+  assert.equal(providers.other.compat.forceAdaptiveThinking,true);
+  assert.equal((await configureProvider({settings,region:'cn',repair:true})).status,'configured');
+  assert.equal(calls,1);
+});
+test('Anthropic retains adaptive thinking, and repair never creates missing providers',async()=>{
+  const {id,profile}=makeProvider('cn');
+  const h=harness({[id]:profile});
+  assert.equal((await configureProvider({settings:h.settings,region:'cn',repair:true})).status,'configured');
+  assert.equal(h.calls.length,0);
+  const missing=harness();
+  assert.equal((await configureProvider({settings:missing.settings,region:'cn',repair:true})).status,'not-configured');
+  assert.equal(missing.calls.length,0);
+});
