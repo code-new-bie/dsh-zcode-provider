@@ -59,3 +59,14 @@ test('distinguishes missing text, error finish, incomplete streams, abort and ti
   const aborted=fixture({signal:AbortSignal.abort()});
   assert.equal((await testConnection(aborted.opts)).status,'timeout');
 });
+
+test('native model failure returns only allowlisted code and HTTP status',async()=>{
+  for(const [failure,expected] of [
+    [{code:'AUTH',status:401,message:'private-key'},{status:'model-error',code:'AUTH',httpStatus:401}],
+    [{code:'QUOTA',status:429,message:'private-key'},{status:'model-error',code:'QUOTA',httpStatus:429}],
+    [{code:'private-key',status:12345,message:'private-key'},{status:'model-error'}]
+  ]){
+    const h=fixture({llm:{async *stream(){yield {type:'finish',reason:{kind:'error',failure}};}}});
+    assert.deepEqual(await testConnection(h.opts),expected);
+  }
+});
