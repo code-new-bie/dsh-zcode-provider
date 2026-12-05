@@ -1,6 +1,6 @@
 # 模型配置兼容说明
 
-优先使用 Desktop 设置 → 模型原生编辑器。添加自定义模型 API，使用正确区域的付费套餐密钥。保留原有 DeepSeek 及其他供应商，禁止整个 providers 字典被新字典覆盖。
+0.3.0 推荐在额度面板选择地区 → 添加 GLM 模型 → 确认添加，再进入 Desktop 设置 → 模型原生编辑器填写密钥。插件使用 settings.mutate 的单条路径写入及 revision 校验，发现同名配置时不覆盖。若设置服务不可用或拒绝写入，回退到手动设置。添加自定义模型 API，使用正确区域的付费套餐密钥。保留原有 DeepSeek 及其他供应商，禁止整个 providers 字典被新字典覆盖。
 
 ## 0.2.2-rc.5
 
@@ -34,7 +34,7 @@ zcode-coding-plan-cn:
         max: max
 ```
 
-国际版 route id 为 zcode-coding-plan-global，displayName 改为 ZCode Coding Plan (Z.ai)，apiKeyEnv 为 ZCODE_CODING_PLAN_GLOBAL_API_KEY，baseURL 为 https://api.z.ai/api/anthropic；其他相同。若旧宿主拒绝能力字段，先核对实际版本的模型配置 schema，不强行写入。设置页面若能指定凭据引用，使用上述专属名称；如果不支持，通过启动环境配置。不要将 key 放在 YAML 中。
+国际版 route id 为 zcode-coding-plan-global，displayName 改为 ZCode Coding Plan (Z.ai)，apiKeyEnv 为 ZCODE_CODING_PLAN_GLOBAL_API_KEY，baseURL 为 https://api.z.ai/api/anthropic；其他相同。已发布 0.2.2-rc.5 源码 schema 包含 forceAdaptiveThinking 字段；一键添加将其写入每个模型的 compat，但实际推理请求仍待验证。若旧宿主拒绝能力字段，先核对实际版本的模型配置 schema，不强行写入。设置页面若能指定凭据引用，使用上述专属名称；如果不支持，通过启动环境配置。不要将 key 放在 YAML 中。
 
 ## 新版 Provider Row
 
