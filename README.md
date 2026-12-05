@@ -1,12 +1,18 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.6.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（发布候选版 1.0.0-rc.1）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.6.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。1.0.0-rc.1 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
+
+## 1.0.0-rc.1 发布候选版
+
+本版冻结实验功能。禁用或卸载插件时取消在途模型连接测试和额度查询；测试期间更换凭据则丢弃旧结果。新增 Windows 已安装宿主 Schema/Connection 检查，以及 Linux 隔离 CLI profile 从 0.6.0 卸载后重新安装候选包的检查。它们不是 Windows Desktop 原位升级实测。保留现有 Provider、Key、模型能力配置和原生卡片，不执行自动迁移。
+
+发布前实机验收见 [Release Candidate 验收清单](docs/release-acceptance.md)。
 
 ## 0.6.0 稳定化
 
@@ -41,7 +47,7 @@ V0.5.0 已取得 Windows DSH Desktop 用户反馈：国内原生 Provider 卡片
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.6.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 1.0.0-rc.1，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
@@ -92,11 +98,11 @@ CLI 备用查询：在本地源码目录或解包目录中，安全设置对应�
 
 ## 发布
 
-GitHub Actions 的 Bundle CI 提供手动预发布选项；只有 Windows/Linux 打包与固定宿主 Schema 验证均成功时才会发布 GitHub prerelease，并附带 TGZ 和 SHA-256 校验文件。默认 push 不发布。当前版本仍是预览，不代表付费套餐及桌面 GUI 已验收。
+GitHub Actions 的 Bundle CI 提供手动预发布选项；只有 Windows/Linux 打包、固定宿主 Schema/Connection 验证以及旧版卸载重装检查均成功时才会发布 GitHub prerelease，并附带 TGZ 和 SHA-256 校验文件。默认 push 不发布。当前版本仍为 RC，不代表所有付费套餐及桌面 GUI 已验收。
 
 ## 当前限制
 
-未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，V0.4.1 已有用户反馈面板及添加成功；V0.4.2 已收到用户关于额度面板的实际反馈；V0.5.0 国内卡片、额度和 Flash 文本调用已有实机成功反馈；V0.6.0 修改仍待复验。保留只读模型目录模块，暂时取消不稳定的查询界面，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
+未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，V0.4.1 已有用户反馈面板及添加成功；V0.4.2 已收到用户关于额度面板的实际反馈；V0.5.0 国内卡片、额度和 Flash 文本调用已有实机成功反馈；RC 的升级、生命周期和 GLM-5.4 真实请求仍待实机复验。保留只读模型目录模块，暂时取消不稳定的查询界面，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
 
 ## 参考
 
