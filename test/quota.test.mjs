@@ -48,3 +48,10 @@ test('fails closed on missing key, region, HTTP and network errors without leaki
   await assert.rejects(queryQuota({region:'cn',key:'secret',fetchImpl:async()=>new Response('secret',{status:401})}), {message:'Quota request failed: HTTP 401'});
   await assert.rejects(queryQuota({region:'cn',key:'secret',fetchImpl:async()=>{throw new Error('secret')}}), {message:'Quota request failed (network, timeout or redirect)'});
 });
+
+test('weekly quota follows official type and unit even when number is absent or changes', () => {
+  for(const row of [{type:'TOKENS_LIMIT',unit:6,percentage:12},{type:'TOKENS_LIMIT',unit:6,number:2,percentage:13}]) {
+    const value=normalizeQuota({data:{limits:[row]}});
+    assert.equal(value.windows.weekly.remainingPercent,100-row.percentage);
+  }
+});
