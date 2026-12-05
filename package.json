@@ -1,6 +1,6 @@
 {
   "name": "dsh-zcode-provider",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "DSH Desktop release candidate: native GLM Coding Plan cards, quota and connection diagnostics",
   "type": "module",
   "files": [
