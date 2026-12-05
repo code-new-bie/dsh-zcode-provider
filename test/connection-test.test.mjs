@@ -70,3 +70,16 @@ test('native model failure returns only allowlisted code and HTTP status',async(
     assert.deepEqual(await testConnection(h.opts),expected);
   }
 });
+
+test('discard a successful inference result after credential rotation',async()=>{
+  let key='old-key';
+  const h=fixture({
+    resolve:async()=>({value:key}),
+    llm:{async *stream(){
+      yield {type:'text-delta',text:'OK'};
+      key='new-key';
+      yield {type:'finish',reason:{kind:'stop'}};
+    }},
+  });
+  assert.deepEqual(await testConnection(h.opts),{status:'credential-changed'});
+});
