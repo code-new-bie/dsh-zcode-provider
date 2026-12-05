@@ -1,7 +1,7 @@
 {
   "name": "dsh-zcode-provider",
-  "version": "0.5.0",
-  "description": "DSH Desktop preview: native GLM Coding Plan provider cards, quota and connection test",
+  "version": "0.6.0",
+  "description": "DSH Desktop preview: native GLM Coding Plan provider cards, quota refresh and diagnostics",
   "type": "module",
   "files": [
     "cordis.patch.yml",
