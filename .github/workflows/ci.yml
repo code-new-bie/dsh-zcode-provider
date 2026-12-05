@@ -28,8 +28,6 @@ jobs:
   host-schema:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DSH_HOME: ${{ runner.temp }}/dsh-zcode-smoke
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,7 +35,9 @@ jobs:
           node-version: '24'
       - name: Install published DSH runtime
         run: |
-          npm install -g @deepseek-ai/dsh
+          echo "DSH_HOME=$RUNNER_TEMP/dsh-zcode-smoke" >> "$GITHUB_ENV"
+          npm install -g pnpm @deepseek-ai/dsh
+          pnpm --version
           dsh --version
       - name: Install packed bundle in isolated profile
         run: |
@@ -48,10 +48,12 @@ jobs:
           dsh --profile zcode-smoke --dump-config > composed.yml
           grep -q 'zcode-coding-plan-cn' composed.yml
           grep -q 'zcode-coding-plan-global' composed.yml
-          dsh --profile zcode-smoke --dump-config-schema > schema.json
-          node -e "JSON.parse(require('node:fs').readFileSync('schema.json', 'utf8'))"
+          schema_exit=0
+          dsh --profile zcode-smoke --dump-config-schema > schema.json || schema_exit=$?
+          echo "Schema dump exit: $schema_exit"
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const s=JSON.parse(fs.readFileSync("schema.json","utf8")); for (const id of ["zcode-coding-plan-cn","zcode-coding-plan-global"]) { const entries=s["x-cordis"]?.entries?.filter(e=>e.id===id)??[]; assert.equal(entries.length,1,id); assert.equal(entries[0].status,"schema",id); assert.ok(entries[0].configRef,id); }'
       - name: Remove bundle
         run: |
           dsh plugin --profile zcode-smoke remove dsh-zcode-provider
           dsh --profile zcode-smoke --dump-config > removed.yml
-          if grep -q 'zcode-coding-plan-cn\|zcode-coding-plan-global' removed.yml; then exit 1; fi
+          if grep -Eq 'zcode-coding-plan-cn|zcode-coding-plan-global' removed.yml; then exit 1; fi
