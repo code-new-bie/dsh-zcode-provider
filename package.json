@@ -1,11 +1,12 @@
 {
   "name": "dsh-zcode-provider",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Experimental DSH Desktop bundle for paid GLM Coding Plan",
   "type": "module",
   "files": [
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "docs/desktop-validation.md"
   ],
   "exports": {
     "./cordis.patch.yml": "./cordis.patch.yml",
