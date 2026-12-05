@@ -1,64 +1,64 @@
 # DSH ZCode Provider
 
-DSH Desktop 的 GLM Coding Plan 模型供应商组合包（预览版 0.1.2）。本项目为独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.2.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
-## 当前范围
+## 兼容性与状态
 
-本版本使用付费 Coding Plan 官方 API Key，复用 DSH 的原生 pi-ai Provider Row，而不是复制 ZCode 登录态。没有第三方 OAuth 授权证明之前，不读取 ZCode 私有凭据、不模拟官方客户端、不接入 Start Plan、不调用普通余额计费端点。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.2.0 默认组合包改为兼容旧宿主的额度 Host/Client 插件，**不会自动注册或覆盖模型供应商**。通过 DSH 原生 Models 设置添加模型。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
-**状态：实验性预览。未完成真实桌面宿主、付费账号或套餐扣减验证。**
+目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
 
 ## 安装
 
-要求 DSH Desktop 内置 `@deepseek-ai/dsh-llm-pi-ai`，且该版本导出 `/provider` Provider Row 插件。实际最低宿主版本待验证。
+在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-优先在桌面端插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（仅当该版本支持 GitHub bundle 安装）。若仅接受 npm 或本地 tgz，从 GitHub Actions 的 Bundle CI 下载对应平台的 artifact，解压后使用宿主支持的本地包安装方式；也可克隆本仓库执行 `npm pack`。不要将桌面插件安装到另一个 profile。安装后按宿主提示重启。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.2.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
-打开设置 → 模型，选择 ZCode Coding Plan (BigModel) 或 ZCode Coding Plan (Z.ai)，按所属区域填入对应的 **Coding Plan API Key**。只配置自己实际购买的区域。国内团队版须使用团队套餐专属 API Key，个人套餐使用个人套餐 Key；切换密钥前先结束正在进行的任务。本版本不自动识别或切换个人/团队账号。不要将凭据写入仓库、命令行日志或 patch 文件。
+## 连接模型
 
-预置模型为 glm-5.4 与 glm-5.3-flash，使用官方文档所列 Anthropic Messages 通道。模型元数据使用 1000000 上下文、131072 最大输出（1M / 128K）。ZCode 智能配置对 GLM-5.4 / GLM-5.3 推荐 500000 上下文，与模型能力上限不同；DSH 的压缩规则及实际 Coding Plan Anthropic 端点限制仍须验证。模型 ID、工具调用、推理参数和额度扣减仍需实际验证。根据 ZCode 官方文档，两个模型均声明 text/image 和 low/high/max，默认 max（与 ZCode 默认最高档位一致）。使用 forceAdaptiveThinking 尝试确保 Anthropic 请求传递实际档位，而非仅显示菜单；必须在宿主运行时验证实际请求行为。
+DSH 设置 → 模型 → 添加自定义模型 API，按账号所属区域填写：
 
-卸载通过桌面端插件管理器进行；独立 provider row 不替换已有 provider 字典。若需删除保存的密钥，使用宿主凭据管理界面。若宿主不支持 Provider Row，可卸载并使用原生自定义模型 API 配置，不要修改 app.asar。
+| 字段 | 国内 BigModel | 国际 Z.ai |
+| --- | --- | --- |
+| Provider 名称 | ZCode Coding Plan (BigModel) | ZCode Coding Plan (Z.ai) |
+| API 协议 | Anthropic Messages | Anthropic Messages |
+| Base URL | https://open.bigmodel.cn/api/anthropic | https://api.z.ai/api/anthropic |
+| 凭据引用 | ZCODE_CODING_PLAN_CN_API_KEY | ZCODE_CODING_PLAN_GLOBAL_API_KEY |
 
-## 套餐额度查询（实验性）
+使用对应区域付费 Coding Plan API Key，个人和团队专属密钥不得混用。只配置实际购买的区域。不要使用普通按量计费端点。额度插件仅查询上述两个专属凭据名，不自动扫描其他平台或其他 Key。若宿主不允许在 Models 页面设置凭据引用，参考 [模型配置说明](docs/provider-setup.md)，或在启动环境安全设置对应变量。勿把密钥写入 patch、日志或命令历史。
 
-V0.1.2 提供独立的只读查询模块，使用智谱官方开源 `glm-plan-usage` 插件所采用的 quota endpoint。暂未接入 DSH 原生 UI；不会自动读取 DSH 或 ZCode 的凭据，也不会自动轮询。
+模型 ID：glm-5.4、glm-5.3-flash；声明 1000000 上下文、131072 最大输出，text/image 和 low/high/max 推理档位。实际 Coding Plan 网关与宿主适配能力需验证。ZCode 智能配置的 500K 推荐上下文不等于模型能力上限。新宿主的可选 overlay 含 forceAdaptiveThinking 尝试适配；旧版不强行声明未知 compat 字段。
 
-在本地源码目录或解压后的安装包目录中运行（先在本机安全地设置对应区域的环境变量，不要将密钥作为命令参数）：
+## 原生额度面板（实验性）
 
-```powershell
-# 国内：ZCODE_CODING_PLAN_CN_API_KEY
-node lib/quota.mjs cn
-# 国际：ZCODE_CODING_PLAN_GLOBAL_API_KEY
-node lib/quota.mjs global
-```
+插件通过原生 `shell.overlay` slot 注册右下角可折叠额度面板。展开后选择国内或国际，点击刷新：
 
-输出 JSON：服务端提供的套餐档位、5 小时及周窗口、MCP 月度窗口、已用和剩余百分比、重置时间（如有）。字段缺失时不猜测，不把百分比解释成绝对 Token 数。周窗口与 MCP 窗口依赖服务端返回的类型、unit 和 number。仅支持固定官方 HTTPS 域名、GET 请求、10 秒超时、拒绝重定向；错误不输出服务端原始响应或密钥。查询失败不影响模型调用。
+- 查询 5 小时、每周和 MCP 月度窗口（存在时），显示剩余百分比及重置时间。
+- 套餐档位由服务端返回，未知字段明确显示未知；不推断个人/团队类型。
+- Host 只通过 DSH `credentials.resolve` 读取固定区域凭据；客户端不接收 API Key。
+- RPC 限制 loopback，固定 endpoint 和区域；仅在用户点击刷新后访问官方 HTTPS 域名，不自动轮询。
+- 60 秒内同一凭据成功响应缓存；同区域并发查询合并；换密钥后下次查询重新验证，不持久化缓存。
+- 网络超时 10 秒、拒绝重定向；错误不会返回原始响应或密钥。
 
-参考 [智谱官方用量查询插件](https://github.com/zai-org/zai-coding-plugins/tree/main/plugins/glm-plan-usage)。该端点虽由官方插件使用，尚未找到完整的公开稳定 API 契约；窗口映射来自社区验证，须对照真实套餐页。团队套餐可能需要额外授权或组织上下文，目前不支持自动识别团队或添加组织头；不能从档位推断个人/团队类型。
+界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。接口来自智谱官方开源 [glm-plan-usage](https://github.com/zai-org/zai-coding-plugins/tree/main/plugins/glm-plan-usage)，尚无完整公开稳定契约；真实响应窗口映射和团队套餐支持须实测。
+
+CLI 备用查询：在本地源码目录或解包目录中，安全设置对应环境变量后运行 `node lib/quota.mjs cn` 或 `node lib/quota.mjs global`。
+
+## 验证与卸载
+
+- `npm test`：静态配置、RPC、凭据隔离、缓存、客户端 slot 注册模拟测试。
+- CI `host-schema`：固定 0.2.2-rc.5 已发布 DSH，隔离 profile 安装、组合及 schema 检查、卸载。不代表 Desktop 实际渲染或模型调用通过。
+- 真实账号与 Desktop 测试：[桌面验收手册](docs/desktop-validation.md)。
+- 卸载通过桌面插件管理器；本版手动添加的模型供应商由用户自行保留或移除，不应由插件删除。凭据通过宿主凭据设置管理。
+
+## 当前限制
+
+未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型动态发现、自动注册旧版 Provider。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
 
 ## 参考
 
 - [ZCode 模型连接](https://zcode.z.ai/cn/docs/configuration)
 - [ZCode FAQ](https://zcode.z.ai/cn/docs/qa)
-- [智谱原厂 GLM-5.4 模型规格（阿里云）](https://help.aliyun.com/zh/model-studio/glm-5-4-by-zhipu)
-- [GLM 系列模型规格（腾讯云）](https://cloud.tencent.com/document/product/1823/132061)
+- [DSH 模型配置](https://deepseek-harness.github.io/deepseek-harness/en/guide/providers)
 - [DSH Provider Row](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/llm/llm-pi-ai/README.md)
-- [DSH Bundle 发布](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.md)
-
-## 验证层级
-
-- `npm test`：静态配置与打包契约检查。
-- CI `host-schema`：使用公开 npm DSH 的独立临时 profile，安装、组合、加载 schema、卸载。记录实际 DSH 版本；不是 Desktop 实机测试，不消耗套餐。
-- Desktop：使用客户端自己的插件管理器实测；不要用 npm CLI 修改保留的 Desktop profile。
-- 真实付费模型：参照 [桌面验收手册](docs/desktop-validation.md)，由账号持有人在本机执行，不提交 API Key。
-
-## 验收清单
-
-1. 桌面插件安装、重启、模型列表展示，原有 DeepSeek 和其他供应商不受影响。
-2. 两个区域分别验证对应付费账号；错误密钥、过期套餐和限流必须明确失败，不回退按量接口。
-3. 验证流式对话、多轮工具调用、取消、Subagent、压缩和缓存统计。
-4. 对照智谱套餐管理页验证额度扣减。
-5. 完成卸载和重装验证。
-
-后续：仅在服务方提供正式第三方授权接口且允许本场景时实现 OAuth。额度查询模块等待真实套餐验证及宿主原生 UI 接入；模型发现仍须确认公开接口。
+- [DSH 客户端 slot](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/slots.md)
