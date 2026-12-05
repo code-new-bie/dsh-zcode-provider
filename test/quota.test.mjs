@@ -83,3 +83,21 @@ test('safe diagnostic codes distinguish empty, rejected, unsupported, HTTP and t
   }
   await assert.rejects(queryQuota({region:'cn',key:'secret',fetchImpl:async()=>{throw new DOMException('secret','TimeoutError')}}),{code:'timeout'});
 });
+
+test('credit counts preserve reported totals without inventing absent values',()=>{
+  const result=normalizeQuota({data:{level:'lite',limits:[
+    {type:'CREDIT_LIMIT',unit:3,number:5,percentage:75,usage:12000,currentValue:9000,remaining:3000},
+    {type:'CREDIT_LIMIT',unit:6,percentage:58}
+  ]}});
+  assert.equal(result.windows.fiveHour.remainingPercent,25);
+  assert.equal(result.windows.fiveHour.remaining,3000);
+  assert.equal(result.windows.fiveHour.limit,12000);
+  assert.equal(result.windows.weekly.remainingPercent,42);
+  assert.equal(result.windows.weekly.remaining,null);
+  assert.equal(result.windows.weekly.limit,null);
+});
+test('oversized quota payload is rejected and body abort is classified',async()=>{
+  await assert.rejects(queryQuota({region:'cn',key:'key',fetchImpl:async()=>new Response('x'.repeat(300000))}),{code:'oversized-response'});
+  const response=new Response(new ReadableStream({start(controller){controller.error(new DOMException('private','AbortError'));}}));
+  await assert.rejects(queryQuota({region:'cn',key:'key',fetchImpl:async()=>response}),{code:'timeout'});
+});
