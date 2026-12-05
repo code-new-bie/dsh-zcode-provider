@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createQuotaService, apply } from '../lib/index.mjs';
+import { QuotaError } from '../lib/quota.mjs';
 
 test('uses only region-specific credentials, caches for 60s, invalidates on key change', async () => {
   let clock = 0;
@@ -84,4 +85,12 @@ test('shared API registration requires no webServer and validates envelopes', as
   assert.deepEqual(await call('quota',{region:'global'}),{ok:true,value:{status:'unconfigured'}});
   assert.equal(await call('quota',{region:'global'},{method:'other'}),400);
   dispose();
+});
+
+test('quota diagnostics expose only known status and not raw secret response',async()=>{
+  const service=createQuotaService({
+    resolve:async()=>({value:'private-key'}),
+    query:async()=>{throw new QuotaError('unauthorized','private-key',401);}
+  });
+  assert.deepEqual(await service.read('cn'),{status:'error',code:'unauthorized',httpStatus:401});
 });
