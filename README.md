@@ -1,10 +1,10 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.3.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.3.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在额度面板明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在额度面板明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
 
@@ -12,7 +12,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.3.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.4.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
@@ -29,7 +29,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 使用对应区域付费 Coding Plan API Key，个人和团队专属密钥不得混用。只配置实际购买的区域。不要使用普通按量计费端点。额度插件仅查询上述两个专属凭据名，不自动扫描其他平台或其他 Key。若宿主不允许在 Models 页面设置凭据引用，参考 [模型配置说明](docs/provider-setup.md)，或在启动环境安全设置对应变量。勿把密钥写入 patch、日志或命令历史。
 
-模型 ID：glm-5.4、glm-5.3-flash；声明 1000000 上下文、131072 最大输出，text/image 和 low/high/max 推理档位。实际 Coding Plan 网关与宿主适配能力需验证。ZCode 智能配置的 500K 推荐上下文不等于模型能力上限。新宿主的可选 overlay 含 forceAdaptiveThinking 尝试适配；旧版不强行声明未知 compat 字段。
+模型 ID：glm-5.4、glm-5.3-flash；声明 1000000 上下文、131072 最大输出，text/image 和 low/high/max 推理档位。实际 Coding Plan 网关与宿主适配能力需验证。ZCode 智能配置的 500K 推荐上下文不等于模型能力上限。原生设置预置及新宿主的可选 overlay 均含 forceAdaptiveThinking；已发布 0.2.2-rc.5 的源码 schema 包含该字段，真实请求参数仍需实测。
 
 ## 原生额度面板（实验性）
 
@@ -42,14 +42,22 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 - 60 秒内同一凭据成功响应缓存；同区域并发查询合并；换密钥后下次查询重新验证，不持久化缓存。
 - 网络超时 10 秒、拒绝重定向；错误不会返回原始响应或密钥。
 
-界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。接口来自智谱官方开源 [glm-plan-usage](https://github.com/zai-org/zai-coding-plugins/tree/main/plugins/glm-plan-usage)，尚无完整公开稳定契约；真实响应窗口映射和团队套餐支持须实测。
+界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。额度匹配遵循 [ZCode 额度 API 文档](https://github.com/zai-org/ZCode/blob/main/docs/coding-plan-quota-remaining-api.md)：每周窗口只按 TOKENS_LIMIT 和 unit=6 判断，不限制 number。原始 API Key 鉴权（不添加 Bearer），剩余百分比为 100 减已用百分比。真实响应与团队套餐支持仍需验证。
 
 CLI 备用查询：在本地源码目录或解包目录中，安全设置对应环境变量后运行 `node lib/quota.mjs cn` 或 `node lib/quota.mjs global`。
 
+## 模型目录（实验性）
+
+展开额度面板 → 模型目录 → 查询。仅在明确点击后使用当前区域的专用 Coding Plan 凭据，尝试访问对应 Anthropic 网关的标准 `/v1/models` 列表接口。ZCode 官方确认 Anthropic 推理端点，但尚未确认 Coding Plan 网关实现模型列表操作，因此 404/405/501 显示不支持，不切换至普通按量端点。
+
+查询只读；仅展示返回的 GLM 模型 ID，不自动新增、移除或改写预置模型，不将列表结果视为套餐可用性证明。未返回的容量保持未知；max_input_tokens 不是总上下文容量。限制响应 256 KiB、最多 100 个唯一 GLM 模型，拒绝重定向、10 秒超时。列表可能不完整。客户端不会收到密钥。
+
+个人/团队套餐身份：仍由用户选择对应付费套餐专用 Key，不根据套餐档位或模型列表推断身份；同一地区暂不支持同时保存两个身份。
+
 ## 验证与卸载
 
-- `npm test`：静态配置、RPC、凭据隔离、缓存、客户端 slot 注册与 revision 保护的模拟测试。
-- CI `host-schema`：固定 0.2.2-rc.5 已发布 DSH，隔离 profile 安装、组合及 schema 检查、卸载。不代表 Desktop 实际渲染或模型调用通过。
+- `npm test`：静态配置、RPC、凭据隔离、缓存、客户端 slot 注册、revision 保护、官方额度规则及模型目录查询的模拟测试。
+- CI `host-schema`：固定 0.2.2-rc.5 已发布 DSH，使用真实已安装的 pi-ai adapter Config 验证两组预置模型，再执行隔离 profile 安装、组合及 schema 检查、卸载。不代表 Desktop 实际渲染或模型调用通过。
 - 真实账号与 Desktop 测试：[桌面验收手册](docs/desktop-validation.md)。
 - 卸载通过桌面插件管理器；本版手动添加的模型供应商由用户自行保留或移除，不应由插件删除。凭据通过宿主凭据设置管理。
 
@@ -59,7 +67,7 @@ GitHub Actions 的 Bundle CI 提供手动预发布选项；只有 Windows/Linux 
 
 ## 当前限制
 
-未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，尚未实测 GUI 写入。动态发现可先使用 DSH 原生 Models 的发现按钮（取决于网关是否支持列表接口），本插件不自动采用未经核实的模型元数据。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
+未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，尚未实测 GUI 写入。已提供只读模型目录查询，不自动采用未经核实的模型元数据。ZCode 的 OAuth 与短期 Project Access Token 是其账号认证流程；未确认官方开放第三方客户端注册或原始模型授权接口。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
 
 ## 参考
 
