@@ -33,3 +33,17 @@ for (const region of ['cn', 'global']) {
   }
   console.log('Installed DSH adapter Config accepts ' + id);
 }
+
+for (const region of ['cn','global']) {
+  for (const [api,path] of [['openai-responses','/api/v1'],['openai-completions','/api/coding/paas/v4']]) {
+    const {id,profile}=makeProvider(region);
+    profile.api=api;
+    profile.baseURL=new URL(profile.baseURL).origin+path;
+    for(const model of profile.models) delete model.compat;
+    const validated=adapter.Config({providers:{[id]:profile}});
+    const providers=typeof validated.providers?.get==='function'?validated.providers.get():validated.providers;
+    assert.equal(providers[id].api,api);
+    for(const model of providers[id].models)assert.equal(model.compat?.forceAdaptiveThinking,undefined);
+    console.log('Installed DSH adapter Config accepts protocol '+api+' for '+id);
+  }
+}
