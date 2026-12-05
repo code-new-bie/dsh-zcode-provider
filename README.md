@@ -1,10 +1,10 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.2.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.3.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.2.0 默认组合包改为兼容旧宿主的额度 Host/Client 插件，**不会自动注册或覆盖模型供应商**。通过 DSH 原生 Models 设置添加模型。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.3.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在额度面板明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
 
@@ -12,11 +12,13 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.2.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.3.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
-DSH 设置 → 模型 → 添加自定义模型 API，按账号所属区域填写：
+1. 展开右下角 GLM Coding Plan 面板，选择国内或国际，点击添加 GLM 模型并确认。新增操作仅写入 llm-pi-ai 的单个 providers 路径，使用宿主 revision 防止并发覆盖。已存在的同名配置不修改；失败时保留原配置。
+2. 打开 DSH 设置 → 模型，编辑新增供应商，使用原生 API Key 输入框填写对应付费套餐专属密钥并保存。插件不会读取 ZCode 登录态，也不会把密钥放进模型配置。
+3. 在会话模型选择器选用 GLM。若宿主不提供可写 settings 服务，则使用原生 Models 手动添加，按账号所属区域填写：
 
 | 字段 | 国内 BigModel | 国际 Z.ai |
 | --- | --- | --- |
@@ -35,7 +37,7 @@ DSH 设置 → 模型 → 添加自定义模型 API，按账号所属区域填�
 
 - 查询 5 小时、每周和 MCP 月度窗口（存在时），显示剩余百分比及重置时间。
 - 套餐档位由服务端返回，未知字段明确显示未知；不推断个人/团队类型。
-- Host 只通过 DSH `credentials.resolve` 读取固定区域凭据；客户端不接收 API Key。
+- Host 只通过 DSH `credentials.resolve` 读取固定区域凭据；客户端不接收已保存的 API Key；输入密钥使用 DSH 原生 Models 页面。
 - RPC 限制 loopback，固定 endpoint 和区域；仅在用户点击刷新后访问官方 HTTPS 域名，不自动轮询。
 - 60 秒内同一凭据成功响应缓存；同区域并发查询合并；换密钥后下次查询重新验证，不持久化缓存。
 - 网络超时 10 秒、拒绝重定向；错误不会返回原始响应或密钥。
@@ -46,14 +48,18 @@ CLI 备用查询：在本地源码目录或解包目录中，安全设置对应�
 
 ## 验证与卸载
 
-- `npm test`：静态配置、RPC、凭据隔离、缓存、客户端 slot 注册模拟测试。
+- `npm test`：静态配置、RPC、凭据隔离、缓存、客户端 slot 注册与 revision 保护的模拟测试。
 - CI `host-schema`：固定 0.2.2-rc.5 已发布 DSH，隔离 profile 安装、组合及 schema 检查、卸载。不代表 Desktop 实际渲染或模型调用通过。
 - 真实账号与 Desktop 测试：[桌面验收手册](docs/desktop-validation.md)。
 - 卸载通过桌面插件管理器；本版手动添加的模型供应商由用户自行保留或移除，不应由插件删除。凭据通过宿主凭据设置管理。
 
+## 发布
+
+GitHub Actions 的 Bundle CI 提供手动预发布选项；只有 Windows/Linux 打包与固定宿主 Schema 验证均成功时才会发布 GitHub prerelease，并附带 TGZ 和 SHA-256 校验文件。默认 push 不发布。当前版本仍是预览，不代表付费套餐及桌面 GUI 已验收。
+
 ## 当前限制
 
-未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型动态发现、自动注册旧版 Provider。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
+未实现 ZCode 登录 OAuth 复用、自动续期、自动识别个人/团队套餐、模型自动同步。旧版 Provider 通过确认后的原生设置写入实现；当前测试为模拟 settings 服务测试，尚未实测 GUI 写入。动态发现可先使用 DSH 原生 Models 的发现按钮（取决于网关是否支持列表接口），本插件不自动采用未经核实的模型元数据。未找到正式第三方授权接口，不读取 ZCode 私有令牌，不模拟官方客户端，不接入 Start Plan。真实付费接口和桌面 GUI 尚待实机验证。
 
 ## 参考
 
