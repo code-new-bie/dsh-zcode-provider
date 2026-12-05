@@ -1,0 +1,26 @@
+name: Bundle CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+      - run: npm pack --dry-run
+      - run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-zcode-provider-${{ matrix.os }}
+          path: '*.tgz'
+          if-no-files-found: error
