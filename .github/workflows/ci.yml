@@ -48,6 +48,22 @@ jobs:
         run: node scripts/verify-provider-schema.mjs "$(npm root -g)"
       - name: Activate plugin against real desktop-style Connection
         run: node scripts/verify-activation.mjs "$(npm root -g)"
+      - uses: actions/checkout@v4
+        with:
+          repository: code-new-bie/dsh-zcode-provider
+          ref: 54d8e41f12c80375cccccd90cf73edc81bca349e
+          path: .previous-version
+          persist-credentials: false
+      - name: Verify previous 0.6.0 installation and clean removal
+        shell: bash
+        run: |
+          old_package="$(cd .previous-version && npm pack --silent)"
+          dsh plugin --profile zcode-smoke add "$PWD/.previous-version/$old_package"
+          dsh --profile zcode-smoke --dump-config > old.yml
+          grep -q 'dsh-zcode-provider' old.yml
+          dsh plugin --profile zcode-smoke remove dsh-zcode-provider
+          dsh --profile zcode-smoke --dump-config > old-removed.yml
+          if grep -q 'dsh-zcode-provider' old-removed.yml; then exit 1; fi
       - name: Install packed bundle in isolated profile
         run: |
           package="$(npm pack --silent)"
@@ -65,9 +81,33 @@ jobs:
           dsh --profile zcode-smoke --dump-config > removed.yml
           if grep -q 'dsh-zcode-provider' removed.yml; then exit 1; fi
 
+  host-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install published DSH runtime
+        shell: pwsh
+        run: |
+          npm install -g pnpm@12.26.0 @deepseek-ai/dsh@0.2.2-rc.5
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dsh --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate real adapter and desktop-style Connection on Windows
+        shell: pwsh
+        run: |
+          $root = (npm root -g).Trim()
+          node scripts/verify-provider-schema.mjs "$root"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-activation.mjs "$root"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   release-preview:
     if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
-    needs: [bundle, host-schema]
+    needs: [bundle, host-schema, host-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -94,5 +134,5 @@ jobs:
             exit 1
           fi
           gh release create "$tag" "dist/$package" dist/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "$tag preview" --prerelease \
-            --notes "Development preview. Automated packaging and DSH schema checks passed; desktop GUI, live paid-plan inference and quota responses require real-device testing. ZCode OAuth login reuse is not implemented."
+            --target "$GITHUB_SHA" --title "$tag" --prerelease \
+            --notes "Release candidate. Windows/Linux packaging, installed DSH adapter and Connection checks passed; clean reinstall from 0.6.0 verified in isolated CLI profile. Desktop upgrade, GLM-5.4 and other account types require live acceptance. ZCode OAuth login reuse is not implemented."
