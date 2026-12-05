@@ -49,3 +49,18 @@ test('all model rows declare the documented 1M / 128K capacity', () => {
     assert.match(model, /^            maxTokens: 131072$/m);
   }
 });
+
+test('each model declares vision and the three ZCode reasoning levels', () => {
+  const rows = patch.split(/^    - id: /m).slice(1);
+  for (const row of rows) {
+    assert.match(row, /^        reasoning: max$/m);
+    const models = row.split(/^          - id: /m).slice(1);
+    assert.equal(models.length, 2);
+    for (const model of models) {
+      assert.match(model, /^            input: \[text, image\]$/m);
+      assert.match(model, /^            reasoningEfforts:\n              low: low\n              high: high\n              max: max$/m);
+      assert.match(model, /^            compat:\n              forceAdaptiveThinking: true$/m);
+      assert.doesNotMatch(model, /^              (off|medium|xhigh):/m);
+    }
+  }
+});
