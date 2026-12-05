@@ -44,6 +44,8 @@ jobs:
           npm install -g pnpm@12.26.0 @deepseek-ai/dsh@0.2.2-rc.5
           pnpm --version
           dsh --version
+      - name: Validate model presets against installed adapter
+        run: node scripts/verify-provider-schema.mjs "$(npm root -g)"
       - name: Install packed bundle in isolated profile
         run: |
           package="$(npm pack --silent)"
