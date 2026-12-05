@@ -55,3 +55,31 @@ test('weekly quota follows official type and unit even when number is absent or 
     assert.equal(value.windows.weekly.remainingPercent,100-row.percentage);
   }
 });
+
+test('credit-based V3 plans support both windows even without MCP', () => {
+  const result = normalizeQuota({code:200,success:true,data:{level:'pro',limits:[
+    {type:'CREDIT_LIMIT',unit:3,number:5,usage:12000,currentValue:3120,remaining:8880,percentage:26},
+    {type:'CREDIT_LIMIT',unit:6,number:1,usage:60000,currentValue:60016,remaining:0,percentage:100,nextResetTime:1793830124999}
+  ]}});
+  assert.equal(result.windows.fiveHour.remainingPercent,74);
+  assert.equal(result.windows.fiveHour.kind,'credits');
+  assert.equal(result.windows.weekly.remainingPercent,0);
+  assert.equal(result.windows.mcpMonthly,undefined);
+});
+test('legacy token windows and new credit windows retain distinct units',()=>{
+  assert.equal(normalizeQuota(fixture).windows.fiveHour.kind,'tokens');
+  assert.equal(normalizeQuota(fixture).windows.mcpMonthly.kind,'mcp');
+});
+test('safe diagnostic codes distinguish empty, rejected, unsupported, HTTP and transport errors',async()=>{
+  for(const [payload,code] of [
+    [{code:200,data:null},'empty-quota'],
+    [{code:200,data:{limits:[]}},'empty-quota'],
+    [{success:false,code:1000,msg:'secret'},'service-rejected'],
+    [{data:{limits:[{type:'NEW_LIMIT',unit:3,number:5}]}},'unsupported-quota'],
+    [{data:{}},'invalid-response']
+  ]) assert.throws(()=>normalizeQuota(payload),{code});
+  for(const [status,code] of [[401,'unauthorized'],[403,'unauthorized'],[404,'not-found'],[429,'rate-limited'],[500,'http-error']]){
+    await assert.rejects(queryQuota({region:'cn',key:'secret',fetchImpl:async()=>new Response('secret',{status})}),{code,httpStatus:status});
+  }
+  await assert.rejects(queryQuota({region:'cn',key:'secret',fetchImpl:async()=>{throw new DOMException('secret','TimeoutError')}}),{code:'timeout'});
+});
