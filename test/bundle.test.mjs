@@ -3,12 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const patch = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8');
+const patch = readFileSync(new URL('../providers/provider-rows.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const bundle = readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('bundle declares its packaged patch', () => {
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.ok(pkg.files.includes('cordis.patch.yml'));
   assert.equal(pkg.exports['./cordis.patch.yml'], './cordis.patch.yml');
+  assert.equal(bundle, '- insert:\n    - id: dsh-zcode-provider\n      name: dsh-zcode-provider\n');
+  assert.ok(pkg.files.includes('providers/provider-rows.yml'));
+  assert.equal(pkg.exports['.'].default, './lib/index.mjs');
+  assert.equal(pkg.exports['./client'].default, './lib/client.js');
+  assert.equal(pkg.dsh.client.platform, 'web');
 });
 
 test('two isolated provider rows use only documented paid-plan endpoints', () => {
