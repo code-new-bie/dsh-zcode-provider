@@ -46,6 +46,8 @@ jobs:
           dsh --version
       - name: Validate model presets against installed adapter
         run: node scripts/verify-provider-schema.mjs "$(npm root -g)"
+      - name: Activate plugin against real desktop-style Connection
+        run: node scripts/verify-activation.mjs "$(npm root -g)"
       - name: Install packed bundle in isolated profile
         run: |
           package="$(npm pack --silent)"
