@@ -1,18 +1,22 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.0）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.1）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.0 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在额度面板明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.1 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在额度面板明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
+
+## 0.4.1 激活修复
+
+修复 Desktop 启用失败 `cannot get property "webServer" without inject`：不再调用依赖 WebServer 的独立 `connection.rpc.handle`，改为原生 `connection.fetch.register` 精确路由与客户端共享 `/api` RPC envelope。无需添加 WebServer 或修改宿主。显式声明 settings 依赖。CI 增加真实已安装 Connection 服务的无 WebServer 激活与 owner / 非 owner 请求测试；不是完整 Desktop GUI 实测。
 
 ## 安装
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.4.0，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.4.1，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
@@ -38,7 +42,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 - 查询 5 小时、每周和 MCP 月度窗口（存在时），显示剩余百分比及重置时间。
 - 套餐档位由服务端返回，未知字段明确显示未知；不推断个人/团队类型。
 - Host 只通过 DSH `credentials.resolve` 读取固定区域凭据；客户端不接收已保存的 API Key；输入密钥使用 DSH 原生 Models 页面。
-- RPC 限制 loopback，固定 endpoint 和区域；仅在用户点击刷新后访问官方 HTTPS 域名，不自动轮询。
+- 共享 `/api` 精确路由由 DSH 原生认证及 owner Peer 授权保护，固定 endpoint 和区域；仅在用户点击刷新后访问官方 HTTPS 域名，不自动轮询。
 - 60 秒内同一凭据成功响应缓存；同区域并发查询合并；换密钥后下次查询重新验证，不持久化缓存。
 - 网络超时 10 秒、拒绝重定向；错误不会返回原始响应或密钥。
 
