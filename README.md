@@ -1,12 +1,24 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（发布候选版 1.0.0-rc.1）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（发布候选版 1.0.0-rc.2）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。1.0.0-rc.1 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。1.0.0-rc.2 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
+
+## 1.0.0-rc.2 协议兼容修复
+
+保留 Anthropic 默认预设，也识别用户手动选择的官方 Coding Plan OpenAI Chat Completions / Responses 协议，要求区域、Base URL 与专用凭据引用匹配。参考 [国内官方接入文档](https://docs.bigmodel.cn/cn/coding-plan/quick-start) 和 [国际官方接入文档](https://docs.z.ai/devpack/quick-start)。遵守套餐规定的使用环境；协议兼容不等同于获得第三方客户端授权。
+
+| 协议 | 国内 Base URL | 国际 Base URL |
+| --- | --- | --- |
+| anthropic-messages | https://open.bigmodel.cn/api/anthropic | https://api.z.ai/api/anthropic |
+| openai-completions | https://open.bigmodel.cn/api/coding/paas/v4 | https://api.z.ai/api/coding/paas/v4 |
+| openai-responses | https://open.bigmodel.cn/api/v1 | https://api.z.ai/api/v1 |
+
+切换 OpenAI 协议后若仍保留 `forceAdaptiveThinking`，设置卡片会提示修复协议兼容参数。明确确认后通过带 revision 的路径级 unset 仅移除当前供应商、models、modelOverrides 中不兼容的此字段，不重置其他配置。地址与协议不匹配时须先手动纠正；如果宿主拒绝加载该供应商，先在配置文件备份后手动删除此字段。保留其他有效 compat 字段。此修复不保证其他兼容字段或网关模型能力均已验证。OpenAI 协议真实模型调用和额度扣减仍待实测。
 
 ## 1.0.0-rc.1 发布候选版
 
@@ -47,7 +59,7 @@ V0.5.0 已取得 Windows DSH Desktop 用户反馈：国内原生 Provider 卡片
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 1.0.0-rc.1，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 1.0.0-rc.2，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
