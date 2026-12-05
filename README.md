@@ -1,12 +1,16 @@
 # DSH ZCode Provider
 
-DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.2）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
+DSH Desktop 的付费 GLM Coding Plan 模型配置与额度插件（预览版 0.4.3）。独立社区项目，与智谱、ZCode 和 DeepSeek 无官方隶属关系。
 
 ## 兼容性与状态
 
-V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.2 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
+V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/provider` 尚未导出。0.4.3 继续兼容旧宿主，默认安装只加载 Host/Client 插件；用户可在设置 → 模型页面底部的 GLM Coding Plan 区域明确确认后，通过原生 settings.mutate 一键添加所选地区的模型供应商。不会在安装时自动写配置，也不会覆盖同名或已有模型供应商。新版本专用 Provider Row 另存为 [providers/provider-rows.yml](providers/provider-rows.yml)，仅在实际宿主导出该接口且 schema 验证成功时手动作为 overlay 使用。
 
 目前已有原生 slot 客户端和 Host RPC 代码、模拟请求测试；仍需要 Windows DSH Desktop 实机验收，不保证客户端已经成功渲染。
+
+## 0.4.3 额度查询修复
+
+兼容新版积分额度 `CREDIT_LIMIT` 和旧版 `TOKENS_LIMIT`；仍支持 `TIME_LIMIT` MCP 窗口。新增脱敏诊断分类（HTTP 状态、请求超时、服务拒绝、空额度、未知额度类型、重复窗口等），不会显示原始响应或密钥。若团队版返回空额度，可能需组织级查询权限；本版不猜测或自动填写组织参数。参考 [智谱官方反馈中的积分额度响应](https://github.com/zai-org/feedback/issues/1353)。
 
 ## 0.4.2 原生设置集成
 
@@ -20,7 +24,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 
 在桌面插件管理器添加 `github:code-new-bie/dsh-zcode-provider`（取决于宿主支持的安装来源），或下载 [Bundle CI](https://github.com/code-new-bie/dsh-zcode-provider/actions) 生成的 TGZ 安装包。也可在源码目录执行 `npm pack`。只使用 Desktop 自身插件管理器安装，不用独立 CLI 改动 Desktop profile。按宿主提示重启。
 
-旧版 0.1.x 用户须卸载旧组合包再安装 0.4.2，检查旧的 /provider 行已从组合配置消失，避免启动错误。
+旧版 0.1.x 用户须卸载旧组合包再安装 0.4.3，检查旧的 /provider 行已从组合配置消失，避免启动错误。
 
 ## 连接模型
 
@@ -50,7 +54,7 @@ V0.1.2 的真实 CI 在 DSH 0.2.2-rc.5 上发现 `@deepseek-ai/dsh-llm-pi-ai/pro
 - 60 秒内同一凭据成功响应缓存；同区域并发查询合并；换密钥后下次查询重新验证，不持久化缓存。
 - 网络超时 10 秒、拒绝重定向；错误不会返回原始响应或密钥。
 
-界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。额度匹配遵循 [ZCode 额度 API 文档](https://github.com/zai-org/ZCode/blob/main/docs/coding-plan-quota-remaining-api.md)：每周窗口只按 TOKENS_LIMIT 和 unit=6 判断，不限制 number。原始 API Key 鉴权（不添加 Bearer），剩余百分比为 100 减已用百分比。真实响应与团队套餐支持仍需验证。
+界面通过原生 slot 挂载，不修改 app.asar、不注入宿主 CSS、不启动后台代理。额度查询失败不影响模型调用。额度匹配遵循 [ZCode 额度 API 文档](https://github.com/zai-org/ZCode/blob/main/docs/coding-plan-quota-remaining-api.md)：5 小时与每周窗口同时兼容 TOKENS_LIMIT / CREDIT_LIMIT；每周窗口按 unit=6 判断，不限制 number。原始 API Key 鉴权（不添加 Bearer），剩余百分比为 100 减已用百分比。真实响应与团队套餐支持仍需验证。
 
 CLI 备用查询：在本地源码目录或解包目录中，安全设置对应环境变量后运行 `node lib/quota.mjs cn` 或 `node lib/quota.mjs global`。
 
