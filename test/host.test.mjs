@@ -65,7 +65,7 @@ test('shared API registration requires no webServer and validates envelopes', as
       }},
     },
   });
-  assert.equal(routes.size,5);
+  assert.equal(routes.size,6);
   async function call(endpoint,payload,overrides={}) {
     const method='dsh-zcode-provider.'+endpoint;
     const response=await routes.get('/api/'+method)(new Request('http://localhost/api/'+method,{
@@ -79,6 +79,7 @@ test('shared API registration requires no webServer and validates envelopes', as
     return envelope.result;
   }
   assert.equal((await call('provider-add',{region:'cn'})).ok,false);
+  assert.equal((await call('provider-repair',{region:'cn'})).ok,false);
   assert.equal((await call('provider-add',{region:'cn',confirm:'true'})).ok,false);
   assert.deepEqual(await call('provider-status',{region:'cn'}),{ok:true,value:{status:'unavailable'}});
   assert.deepEqual(await call('provider-add',{region:'cn',confirm:true}),{ok:true,value:{status:'unavailable'}});
