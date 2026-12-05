@@ -6,18 +6,31 @@
         displayName: 'ZCode Coding Plan (BigModel)'
         apiKeyEnv: ZCODE_CODING_PLAN_CN_API_KEY
         api: anthropic-messages
+        reasoning: max
         baseURL: https://open.bigmodel.cn/api/anthropic
         models:
           - id: glm-5.4
             name: GLM-5.4
             contextWindow: 1000000
             maxTokens: 131072
-            input: [text]
+            input: [text, image]
+            reasoningEfforts:
+              low: low
+              high: high
+              max: max
+            compat:
+              forceAdaptiveThinking: true
           - id: glm-5.3-flash
             name: GLM-5.3-Flash
             contextWindow: 1000000
             maxTokens: 131072
-            input: [text]
+            input: [text, image]
+            reasoningEfforts:
+              low: low
+              high: high
+              max: max
+            compat:
+              forceAdaptiveThinking: true
     - id: zcode-coding-plan-global
       name: '@deepseek-ai/dsh-llm-pi-ai/provider'
       config:
@@ -25,15 +38,28 @@
         displayName: 'ZCode Coding Plan (Z.ai)'
         apiKeyEnv: ZCODE_CODING_PLAN_GLOBAL_API_KEY
         api: anthropic-messages
+        reasoning: max
         baseURL: https://api.z.ai/api/anthropic
         models:
           - id: glm-5.4
             name: GLM-5.4
             contextWindow: 1000000
             maxTokens: 131072
-            input: [text]
+            input: [text, image]
+            reasoningEfforts:
+              low: low
+              high: high
+              max: max
+            compat:
+              forceAdaptiveThinking: true
           - id: glm-5.3-flash
             name: GLM-5.3-Flash
             contextWindow: 1000000
             maxTokens: 131072
-            input: [text]
+            input: [text, image]
+            reasoningEfforts:
+              low: low
+              high: high
+              max: max
+            compat:
+              forceAdaptiveThinking: true
