@@ -59,6 +59,10 @@ test('RPC is restricted to loopback, known endpoint and region', async () => {
     }}},
   });
   assert.equal((await rpc('bad', {region:'cn'})).ok, false);
+  assert.equal((await rpc('provider-add', {region:'cn'})).ok,false);
+  assert.equal((await rpc('provider-add', {region:'cn',confirm:'true'})).ok,false);
+  assert.deepEqual(await rpc('provider-status',{region:'cn'}),{ok:true,value:{status:'unavailable'}});
+  assert.deepEqual(await rpc('provider-add',{region:'cn',confirm:true}),{ok:true,value:{status:'unavailable'}});
   assert.equal((await rpc('quota', {region:'unknown'})).ok, false);
   assert.deepEqual(await rpc('quota',{region:'global'}), {ok:true,value:{status:'unconfigured'}});
   dispose();
