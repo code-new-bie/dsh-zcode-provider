@@ -1,6 +1,6 @@
 {
   "name": "dsh-zcode-provider",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "DSH Desktop preview: GLM Coding Plan setup and quota in native Models settings",
   "type": "module",
   "files": [
