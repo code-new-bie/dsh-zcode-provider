@@ -1,14 +1,15 @@
 {
   "name": "dsh-zcode-provider",
   "version": "0.2.0",
-  "description": "Experimental DSH Desktop bundle for paid GLM Coding Plan",
+  "description": "Experimental DSH Desktop native quota panel and paid GLM Coding Plan configuration",
   "type": "module",
   "files": [
     "cordis.patch.yml",
     "README.md",
     "docs/desktop-validation.md",
     "providers/provider-rows.yml",
-    "lib/"
+    "lib/",
+    "docs/provider-setup.md"
   ],
   "exports": {
     "./cordis.patch.yml": "./cordis.patch.yml",
