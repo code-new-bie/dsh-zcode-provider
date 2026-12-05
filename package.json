@@ -1,7 +1,7 @@
 {
   "name": "dsh-zcode-provider",
-  "version": "0.3.0",
-  "description": "DSH Desktop preview: native GLM Coding Plan provider setup and quota panel",
+  "version": "0.4.0",
+  "description": "DSH Desktop preview: native GLM Coding Plan setup, quota panel and read-only model discovery",
   "type": "module",
   "files": [
     "cordis.patch.yml",
