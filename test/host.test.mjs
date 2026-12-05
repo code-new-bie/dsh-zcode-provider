@@ -96,3 +96,57 @@ test('quota diagnostics expose only known status and not raw secret response',as
   });
   assert.deepEqual(await service.read('cn'),{status:'error',code:'unauthorized',httpStatus:401});
 });
+
+test('manual refresh bypasses cache while normal page entry reuses it',async()=>{
+  let calls=0;
+  const service=createQuotaService({resolve:async()=>({value:'key'}),query:async()=>({windows:{},plan:'lite',generation:++calls}),now:()=>0});
+  const a=await service.read('cn');
+  assert.equal(a.cached,false);
+  const b=await service.read('cn');
+  assert.equal(b.cached,true);
+  assert.equal(b.quota.generation,1);
+  const c=await service.read('cn',{force:true});
+  assert.equal(c.cached,false);
+  assert.equal(c.quota.generation,2);
+  assert.equal(calls,2);
+});
+test('credential rotation during an active query cannot return old account data',async()=>{
+  let key='old-key',finishOld,startOld;
+  const started=new Promise(resolve=>{startOld=resolve});
+  const service=createQuotaService({
+    resolve:async()=>({value:key}),
+    query:async({key,signal})=>{
+      if(key==='old-key'){
+        startOld(signal);
+        await new Promise(resolve=>{finishOld=resolve});
+        return {plan:'old-account',windows:{}};
+      }
+      return {plan:'new-account',windows:{}};
+    },
+  });
+  const old=service.read('cn');
+  const signal=await started;
+  key='new-key';
+  const fresh=await service.read('cn');
+  assert.equal(fresh.quota.plan,'new-account');
+  assert.equal(signal.aborted,true);
+  finishOld();
+  assert.deepEqual(await old,{status:'unavailable'});
+  assert.equal((await service.read('cn')).quota.plan,'new-account');
+});
+test('recheck credential after query and discard response if changed',async()=>{
+  let key='old-key';
+  const service=createQuotaService({resolve:async()=>({value:key}),query:async()=>{key='new-key';return {plan:'old-account',windows:{}};}});
+  assert.deepEqual(await service.read('cn'),{status:'error',code:'credential-changed'});
+});
+test('dispose aborts in-flight quota and discards late completion',async()=>{
+  let done,start;
+  const started=new Promise(resolve=>{start=resolve});
+  const service=createQuotaService({resolve:async()=>({value:'key'}),query:async({signal})=>{start(signal);await new Promise(resolve=>{done=resolve});return {plan:'lite',windows:{}};}});
+  const pending=service.read('cn');
+  const signal=await started;
+  service.dispose();
+  assert.equal(signal.aborted,true);
+  done();
+  assert.deepEqual(await pending,{status:'unavailable'});
+});
