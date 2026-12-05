@@ -10,13 +10,13 @@
         models:
           - id: glm-5.4
             name: GLM-5.4
-            contextWindow: 128000
-            maxTokens: 8192
+            contextWindow: 1000000
+            maxTokens: 131072
             input: [text]
           - id: glm-5.3-flash
             name: GLM-5.3-Flash
-            contextWindow: 128000
-            maxTokens: 8192
+            contextWindow: 1000000
+            maxTokens: 131072
             input: [text]
     - id: zcode-coding-plan-global
       name: '@deepseek-ai/dsh-llm-pi-ai/provider'
@@ -29,11 +29,11 @@
         models:
           - id: glm-5.4
             name: GLM-5.4
-            contextWindow: 128000
-            maxTokens: 8192
+            contextWindow: 1000000
+            maxTokens: 131072
             input: [text]
           - id: glm-5.3-flash
             name: GLM-5.3-Flash
-            contextWindow: 128000
-            maxTokens: 8192
+            contextWindow: 1000000
+            maxTokens: 131072
             input: [text]
